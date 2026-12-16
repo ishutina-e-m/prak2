@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <regex.h>
 
 struct Command
 {
@@ -72,6 +73,15 @@ int parse_command(char *text, struct Command *cmd)
 	return 0;
 }
 
+void regex_error(int code, const regex_t *regex)
+{
+	char message[256];
+
+	regerror(code, regex, message, sizeof(message));
+
+	fprintf(stderr, "Ошибка регулярного выражения: %s\n", message);
+}
+
 int read_file(FILE *input)
 {
 	char *buffer = NULL;
@@ -85,7 +95,7 @@ int read_file(FILE *input)
 
 	if (ferror(input) || !feof(input))
 	{
-		fprintf(stderr, "Ошибка при чтении файла\n");
+		fprintf(stderr, "Ошибка чтения файла\n");
 		result = 1;
 	}
 
@@ -109,11 +119,22 @@ int main(int argc, char *argv[])
 		return 1;
 	}
 
+	regex_t regex;
+
+	int code = regcomp(&regex, command.pattern, REG_EXTENDED);
+
+	if (code != 0)
+	{
+		regex_error(code, &regex);
+		return 1;
+	}
+
 	FILE *input = fopen(argv[1], "r");
 
 	if (input == NULL)
 	{
 		perror("Не удалось открыть файл");
+		regfree(&regex);
 		return 1;
 	}
 
@@ -126,6 +147,8 @@ int main(int argc, char *argv[])
 	}
 
 	int result = read_file(input);
+
+	regfree(&regex);
 
 	if (fclose(input) != 0)
 	{
