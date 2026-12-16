@@ -1,0 +1,7 @@
+*.o
+sed_simplified
+.DS_Store
+*.swp
+*.swo
+*~
+*.textClipping
